@@ -57,12 +57,6 @@ namespace monitor_equipos.Controllers
         public async Task<ActionResult<ModeloDto>> CreateModelo([FromBody] CreateModeloDto dto)
         {
             var marca = await _context.Marcas.AnyAsync(m => m.Id == dto.MarcaId);
-
-            if(!marca)
-            {
-                 _logger.LogWarning("Marca with ID {Id} not found for update.", dto.MarcaId);
-                return NotFound();
-            }
             
             if(dto == null)
             {
