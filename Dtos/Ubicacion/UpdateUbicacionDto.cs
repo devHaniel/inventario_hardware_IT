@@ -5,9 +5,6 @@ namespace monitor_equipos.DTOs.Ubicacion;
 public class UpdateUbicacionDto
 {
     [Required]
-    public string Codigo { get; set; } = string.Empty;
-
-    [Required]
     public string Piso { get; set; } = string.Empty;
 
     [Required]
