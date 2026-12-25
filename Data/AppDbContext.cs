@@ -13,7 +13,9 @@ namespace monitor_equipos.Data
         public DbSet<Modelo> Modelos {get; set;} = null!;
         public DbSet<Ubicacion> Ubicaciones {get; set;} = null!;
         public DbSet<Equipo> Equipos {get; set;} = null!;
-
+        public DbSet<Reparacion> Reparaciones {get; set;} = null!;
+        public DbSet<HistorialEquipo> HistorialEquipos {get; set;} = null!;
+ 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -75,6 +77,31 @@ namespace monitor_equipos.Data
             {
                 entity.HasKey(e => e.Id);
                 entity.HasIndex(e => e.Codigo).IsUnique();
+            });
+
+            modelBuilder.Entity<Reparacion>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.HasIndex(e => e.Codigo).IsUnique();
+                entity.Property(e => e.Costo).HasPrecision(18, 2);
+
+                entity.HasOne(e => e.Equipo)
+                    .WithMany(e => e.Reparaciones)
+                    .HasForeignKey(e => e.EquipoId)
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+            modelBuilder.Entity<HistorialEquipo>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.TipoEvento).HasMaxLength(50);
+
+                entity.HasOne(e => e.Equipo)
+                    .WithMany(e => e.Historial)
+                    .HasForeignKey(e => e.EquipoId)
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
         }
     }
