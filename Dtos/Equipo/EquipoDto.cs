@@ -11,4 +11,5 @@ public class EquipoDto
     public int UbicacionId { get; set; }
     public int TipoEquipoId { get; set; }
     public int EstadoEquipoId { get; set; }
+    public bool Activo { get; set; }
 }

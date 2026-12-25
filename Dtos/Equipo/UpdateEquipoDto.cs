@@ -27,4 +27,5 @@ public class UpdateEquipoDto
 
     [Range(1, int.MaxValue)]
     public int EstadoEquipoId { get; set; }
+    public bool Activo { get; set; } = true;
 }
