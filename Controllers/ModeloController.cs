@@ -56,12 +56,16 @@ namespace monitor_equipos.Controllers
         [HttpPost]
         public async Task<ActionResult<ModeloDto>> CreateModelo([FromBody] CreateModeloDto dto)
         {
-            var marca = await _context.Marcas.AnyAsync(m => m.Id == dto.MarcaId);
-            
             if(dto == null)
             {
                 _logger.LogWarning("Cuerpo nulo.");
-                return NotFound();
+                return BadRequest();
+            }
+
+            var marcaExiste = await _context.Marcas.AnyAsync(m => m.Id == dto.MarcaId);
+            if (!marcaExiste)
+            {
+                return BadRequest($"La marca con ID {dto.MarcaId} no existe.");
             }
 
             var modelo = new Modelo()
@@ -79,6 +83,56 @@ namespace monitor_equipos.Controllers
                 Nombre = modelo.Nombre,
                 MarcaId = modelo.MarcaId
             });
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<ModeloDto>> UpdateModelo(int id, [FromBody] UpdateModeloDto dto)
+        {
+            if (dto == null)
+            {
+                return BadRequest();
+            }
+
+            var modelo = await _context.Modelos.FindAsync(id);
+            if (modelo == null)
+            {
+                _logger.LogWarning("Modelo con ID {Id} no encontrado.", id);
+                return NotFound();
+            }
+
+            var marcaExiste = await _context.Marcas.AnyAsync(m => m.Id == dto.MarcaId);
+            if (!marcaExiste)
+            {
+                return BadRequest($"La marca con ID {dto.MarcaId} no existe.");
+            }
+
+            modelo.Nombre = dto.Nombre;
+            modelo.MarcaId = dto.MarcaId;
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new ModeloDto
+            {
+                Id = modelo.Id,
+                Nombre = modelo.Nombre,
+                MarcaId = modelo.MarcaId
+            });
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteModelo(int id)
+        {
+            var modelo = await _context.Modelos.FindAsync(id);
+            if (modelo == null)
+            {
+                _logger.LogWarning("Modelo con ID {Id} no encontrado.", id);
+                return NotFound();
+            }
+
+            _context.Modelos.Remove(modelo);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
 
     }
