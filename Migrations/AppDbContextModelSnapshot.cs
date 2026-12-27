@@ -143,6 +143,72 @@ namespace monitor_equipos.Migrations
                     b.ToTable("HistorialEquipos");
                 });
 
+            modelBuilder.Entity("monitor_equipos.Models.Mantenimiento", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Costo")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset?>("FechaFin")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("FechaInicio")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("FechaProgramada")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Observaciones")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Prioridad")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Mantenimientos");
+                });
+
+            modelBuilder.Entity("monitor_equipos.Models.MantenimientoEquipo", b =>
+                {
+                    b.Property<int>("MantenimientoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EquipoId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("MantenimientoId", "EquipoId");
+
+                    b.HasIndex("EquipoId");
+
+                    b.ToTable("MantenimientoEquipos");
+                });
+
             modelBuilder.Entity("monitor_equipos.Models.Marca", b =>
                 {
                     b.Property<int>("Id")
@@ -342,6 +408,25 @@ namespace monitor_equipos.Migrations
                     b.Navigation("Equipo");
                 });
 
+            modelBuilder.Entity("monitor_equipos.Models.MantenimientoEquipo", b =>
+                {
+                    b.HasOne("monitor_equipos.Models.Equipo", "Equipo")
+                        .WithMany("MantenimientosAsociados")
+                        .HasForeignKey("EquipoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("monitor_equipos.Models.Mantenimiento", "Mantenimiento")
+                        .WithMany("Equipos")
+                        .HasForeignKey("MantenimientoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Equipo");
+
+                    b.Navigation("Mantenimiento");
+                });
+
             modelBuilder.Entity("monitor_equipos.Models.Modelo", b =>
                 {
                     b.HasOne("monitor_equipos.Models.Marca", "Marca")
@@ -368,10 +453,17 @@ namespace monitor_equipos.Migrations
                 {
                     b.Navigation("Historial");
 
+                    b.Navigation("MantenimientosAsociados");
+
                     b.Navigation("Reparaciones");
                 });
 
             modelBuilder.Entity("monitor_equipos.Models.EstadoEquipo", b =>
+                {
+                    b.Navigation("Equipos");
+                });
+
+            modelBuilder.Entity("monitor_equipos.Models.Mantenimiento", b =>
                 {
                     b.Navigation("Equipos");
                 });

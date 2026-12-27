@@ -22,6 +22,7 @@ namespace monitor_equipos.Models
         public EstadoEquipo? EstadoEquipo {get; set;}
         public bool Activo {get; set;} = true;
         public List<Reparacion> Reparaciones {get; set;} = new List<Reparacion>();
+        public List<MantenimientoEquipo> MantenimientosAsociados {get; set;} = new List<MantenimientoEquipo>();
         public List<HistorialEquipo> Historial {get; set;} = new List<HistorialEquipo>();
     }
 }
