@@ -1,6 +1,54 @@
 @monitor_equipos_HostAddress = http://localhost:5281
 
-GET {{monitor_equipos_HostAddress}}/weatherforecast/
+GET {{monitor_equipos_HostAddress}}/api/Equipo
 Accept: application/json
 
 ###
+
+POST {{monitor_equipos_HostAddress}}/api/equipos/bulk
+Content-Type: application/json
+
+{
+  "equipos": [
+    {
+      "nombre": "Laptop laboratorio 1",
+      "serie": "SERIE-001",
+      "descripcion": "Equipo para pruebas",
+      "modeloId": 1,
+      "ubicacionId": 1,
+      "tipoEquipoId": 1,
+      "estadoEquipoId": 1,
+      "activo": true
+    },
+    {
+      "nombre": "Laptop laboratorio 2",
+      "serie": "SERIE-002",
+      "descripcion": "Equipo para pruebas",
+      "modeloId": 1,
+      "ubicacionId": 1,
+      "tipoEquipoId": 1,
+      "estadoEquipoId": 1,
+      "activo": true
+    }
+  ]
+}
+
+###
+
+POST {{monitor_equipos_HostAddress}}/api/equipos/bulk
+Content-Type: application/json
+
+{
+  "equipos": [
+    {
+      "nombre": "",
+      "serie": "",
+      "descripcion": "",
+      "modeloId": 0,
+      "ubicacionId": 0,
+      "tipoEquipoId": 0,
+      "estadoEquipoId": 0,
+      "activo": true
+    }
+  ]
+}

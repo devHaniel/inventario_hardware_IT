@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using monitor_equipos.Data;
 using monitor_equipos.DTOs.Equipo;
 using monitor_equipos.Models;
+using monitor_equipos.Services;
 
 namespace monitor_equipos.Controllers
 {
@@ -12,11 +13,16 @@ namespace monitor_equipos.Controllers
     {
         private readonly AppDbContext _context;
         private readonly ILogger<EquipoController> _logger;
+        private readonly IEquipoRegistrationService _registrationService;
 
-        public EquipoController(AppDbContext context, ILogger<EquipoController> logger)
+        public EquipoController(
+            AppDbContext context,
+            ILogger<EquipoController> logger,
+            IEquipoRegistrationService registrationService)
         {
             _context = context;
             _logger = logger;
+            _registrationService = registrationService;
         }
 
         [HttpGet]
@@ -79,7 +85,9 @@ namespace monitor_equipos.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<EquipoDto>> CreateEquipo([FromBody] CreateEquipoDto dto)
+        public async Task<ActionResult<EquipoDto>> CreateEquipo(
+            [FromBody] CreateEquipoDto dto,
+            CancellationToken cancellationToken)
         {
             if (dto == null)
             {
@@ -87,59 +95,78 @@ namespace monitor_equipos.Controllers
                 return BadRequest();
             }
 
-            var error = await ValidarReferencias(dto.ModeloId, dto.UbicacionId,
-                dto.TipoEquipoId, dto.EstadoEquipoId);
-            if (error != null)
+            var result = await _registrationService.CreateAsync(dto, cancellationToken);
+            if (result.Equipo == null)
             {
-                return BadRequest(error);
+                return BadRequest(result.MensajeError);
             }
 
-            await using var transaction = await _context.Database.BeginTransactionAsync();
+            return CreatedAtAction(
+                nameof(GetEquipo),
+                new { id = result.Equipo.Id },
+                result.Equipo);
+        }
 
-            try
+        /// <summary>Registra varios equipos y devuelve el resultado de cada fila.</summary>
+        [HttpPost("/api/equipos/bulk")]
+        [ProducesResponseType(typeof(BulkCreateEquiposResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BulkCreateEquiposResponse), StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult<BulkCreateEquiposResponse>> CreateEquiposBulk(
+            [FromBody] BulkCreateEquiposRequest request,
+            CancellationToken cancellationToken)
+        {
+            var response = await _registrationService.CreateBulkAsync(
+                request.Equipos,
+                cancellationToken);
+
+            if (response.Mensaje != null)
             {
-                var equipo = new Equipo
-                {
-                    Codigo = $"{Guid.NewGuid()}",
-                    Nombre = dto.Nombre,
-                    Serie = dto.Serie,
-                    Descripcion = dto.Descripcion,
-                    ModeloId = dto.ModeloId,
-                    UbicacionId = dto.UbicacionId,
-                    TipoEquipoId = dto.TipoEquipoId,
-                    EstadoEquipoId = dto.EstadoEquipoId,
-                    Activo = dto.Activo
-                };
-
-                await _context.Equipos.AddAsync(equipo);
-                await _context.SaveChangesAsync();
-
-                equipo.Codigo = $"EQU-{equipo.Id}";
-                await _context.SaveChangesAsync();
-
-                _context.HistorialEquipos.Add(new HistorialEquipo
-                {
-                    EquipoId = equipo.Id,
-                    TipoEvento = "Creacion",
-                    Descripcion = $"Se registro el equipo {equipo.Codigo}.",
-                    UbicacionNuevaId = equipo.UbicacionId,
-                    EstadoNuevoId = equipo.EstadoEquipoId
-                });
-                await _context.SaveChangesAsync();
-
-                await transaction.CommitAsync();
-
-                return CreatedAtAction(
-                    nameof(GetEquipo),
-                    new { id = equipo.Id },
-                    ToDto(equipo));
+                return BadRequest(response);
             }
-            catch (Exception ex)
+
+            return Ok(response);
+        }
+
+        [HttpPatch("{id:int}/ubicacion")]
+        public async Task<ActionResult<EquipoDto>> CambiarUbicacion(
+            int id,
+            [FromBody] CambiarUbicacionEquipoDto dto)
+        {
+            var equipo = await _context.Equipos.FindAsync(id);
+            if (equipo == null)
             {
-                await transaction.RollbackAsync();
-                _logger.LogError(ex, "Error al crear el equipo.");
-                return StatusCode(500, "Error al registrar el equipo.");
+                _logger.LogWarning("Equipo con ID {Id} no encontrado.", id);
+                return NotFound();
             }
+
+            var ubicacionNueva = await _context.Ubicaciones
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == dto.UbicacionId);
+            if (ubicacionNueva == null)
+            {
+                return BadRequest($"La ubicacion con ID {dto.UbicacionId} no existe.");
+            }
+
+            if (equipo.UbicacionId == dto.UbicacionId)
+            {
+                return Ok(ToDto(equipo));
+            }
+
+            var ubicacionAnteriorId = equipo.UbicacionId;
+            equipo.UbicacionId = dto.UbicacionId;
+
+            _context.HistorialEquipos.Add(new HistorialEquipo
+            {
+                EquipoId = equipo.Id,
+                TipoEvento = "Cambio de ubicacion",
+                Descripcion = "El equipo cambio de ubicacion.",
+                UbicacionAnteriorId = ubicacionAnteriorId,
+                UbicacionNuevaId = dto.UbicacionId
+            });
+
+            await _context.SaveChangesAsync();
+
+            return Ok(ToDto(equipo));
         }
 
         [HttpPut("{id:int}")]
