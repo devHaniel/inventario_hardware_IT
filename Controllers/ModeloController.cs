@@ -26,12 +26,42 @@ namespace monitor_equipos.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ModeloDto>>> GetModelos()
         {
-            return await _context.Modelos.Select(m => new ModeloDto
+            return await _context.Modelos
+                .AsNoTracking()
+                .OrderByDescending(m => m.Marca!.Nombre)
+                .ThenByDescending(m => m.Nombre)
+                .ThenByDescending(m => m.Id)
+                .Select(m => new ModeloDto
+                {
+                    Id = m.Id,
+                    Nombre = m.Nombre,
+                    MarcaId = m.MarcaId
+                })
+                .ToListAsync();
+        }
+
+        [HttpGet("marca/{marcaId:int}")]
+        public async Task<ActionResult<IEnumerable<ModeloDto>>> GetModelosPorMarca(int marcaId)
+        {
+            if (!await _context.Marcas.AnyAsync(m => m.Id == marcaId))
             {
-                Id = m.Id,
-                Nombre = m.Nombre,
-                MarcaId = m.MarcaId
-            }).ToListAsync();
+                return NotFound($"La marca con ID {marcaId} no existe.");
+            }
+
+            var modelos = await _context.Modelos
+                .AsNoTracking()
+                .Where(m => m.MarcaId == marcaId)
+                .OrderByDescending(m => m.Nombre)
+                .ThenByDescending(m => m.Id)
+                .Select(m => new ModeloDto
+                {
+                    Id = m.Id,
+                    Nombre = m.Nombre,
+                    MarcaId = m.MarcaId
+                })
+                .ToListAsync();
+
+            return Ok(modelos);
         }
 
         [HttpGet("{id}")]
